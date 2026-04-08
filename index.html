@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>얼굴 표정 분석기</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f7f9fc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px;
+            margin: 0;
+        }
+        h1 {
+            color: #333;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+        }
+        #preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin-top: 20px;
+            border-radius: 8px;
+            display: none;
+            object-fit: contain;
+        }
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #45a049;
+        }
+        .btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        input[type="file"] {
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        #result {
+            margin-top: 25px;
+            text-align: left;
+        }
+        .loading {
+            display: none;
+            margin-top: 20px;
+            color: #666;
+            font-weight: bold;
+        }
+        .emotion-bar-container {
+            margin-bottom: 12px;
+        }
+        .emotion-name {
+            font-size: 14px;
+            color: #444;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .emotion-bar {
+            background-color: #e0e0e0;
+            border-radius: 6px;
+            height: 18px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .emotion-fill {
+            height: 100%;
+            background-color: #4CAF50;
+            width: 0%;
+            transition: width 0.5s ease-in-out;
+        }
+        .dominant-text {
+            font-size: 20px;
+            color: #2e7d32;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>😊 얼굴 표정 분석기</h1>
+        <p>얼굴이 나온 사진을 업로드하여 현재 표정을 분석해보세요.</p>
+        
+        <input type="file" id="imageInput" accept="image/*">
+        <br>
+        <img id="preview" alt="업로드된 이미지 미리보기">
+        <br>
+        <button id="analyzeBtn" class="btn" disabled>표정 분석하기</button>
+
+        <div id="loading" class="loading">분석 중입니다... 잠시만 기다려주세요.</div>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const preview = document.getElementById('preview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultDiv = document.getElementById('result');
+        const loadingDiv = document.getElementById('loading');
+
+        let selectedFile = null;
+
+        // 이미지 파일이 선택되었을 때 미리보기 표시
+        imageInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    analyzeBtn.disabled = false;
+                    resultDiv.innerHTML = '';
+                }
+                reader.readAsDataURL(file);
+            } else {
+                selectedFile = null;
+                preview.style.display = 'none';
+                analyzeBtn.disabled = true;
+            }
+        });
+
+        // 분석 버튼 클릭 시 서버로 전송
+        analyzeBtn.addEventListener('click', async function() {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            analyzeBtn.disabled = true;
+            loadingDiv.style.display = 'block';
+            resultDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const emotionsMap = {
+                        'angry': '화남 (Angry) 😡',
+                        'disgust': '역겨움 (Disgust) 🤢',
+                        'fear': '두려움 (Fear) 😨',
+                        'happy': '행복함 (Happy) 😄',
+                        'sad': '슬픔 (Sad) 😢',
+                        'surprise': '놀람 (Surprise) 😲',
+                        'neutral': '무표정 (Neutral) 😐',
+                        'contempt': '경멸 (Contempt) 😒'
+                    };
+
+                    let dominant = emotionsMap[data.dominant_emotion] || data.dominant_emotion;
+                    let html = `<div class="dominant-text">가장 주된 표정:<br>${dominant}</div>`;
+                    
+                    // 점수 기준 내림차순 정렬
+                    const sortedEmotions = Object.entries(data.emotions).sort((a, b) => b[1] - a[1]);
+                    
+                    for (const [emo, score] of sortedEmotions) {
+                        const percent = score.toFixed(1);
+                        const emoName = emotionsMap[emo] || emo;
+                        html += `
+                            <div class="emotion-bar-container">
+                                <div class="emotion-name">
+                                    <span>${emoName}</span>
+                                    <span>${percent}%</span>
+                                </div>
+                                <div class="emotion-bar">
+                                    <div class="emotion-fill" style="width: ${percent}%;"></div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = `<p style="color: red; text-align: center;">오류 발생: ${data.error}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red; text-align: center;">서버와 통신 중 오류가 발생했습니다.</p>`;
+            } finally {
+                analyzeBtn.disabled = false;
+                loadingDiv.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
