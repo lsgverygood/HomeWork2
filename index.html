@@ -3,121 +3,271 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>얼굴 표정 분석기</title>
+    <title>AI 얼굴 표정 분석기</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #121212;
-            --surface-color: #1e1e1e;
-            --text-primary: #e0e0e0;
-            --text-secondary: #aaaaaa;
-            --primary-accent: #4CAF50;
-            --primary-hover: #45a049;
-            --error-color: #ff5252;
-            --bar-bg: #333333;
+            --text-primary: #ffffff;
+            --text-secondary: #a0aabf;
+            --accent-glow: rgba(79, 172, 254, 0.6);
+            --gradient-start: #00f2fe;
+            --gradient-end: #4facfe;
+            --glass-bg: rgba(20, 25, 40, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.1);
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-primary);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 50px;
+            font-family: 'Inter', sans-serif;
             margin: 0;
-            transition: background-color 0.3s, color 0.3s;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-primary);
+            /* Animated Dark Mesh Gradient Background */
+            background: linear-gradient(-45deg, #0b0f19, #1a1025, #0a192f, #112240);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            padding: 20px;
+            box-sizing: border-box;
         }
-        
-        h1 {
-            color: #ffffff;
-            margin-bottom: 5px;
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
         }
 
         .container {
-            background-color: var(--surface-color);
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            text-align: center;
+            /* Glassmorphism */
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px 30px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
             width: 100%;
-            max-width: 500px;
-            border: 1px solid #2e2e2e;
+            max-width: 480px;
+            text-align: center;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 28px;
+            margin: 0 0 10px 0;
+            background: -webkit-linear-gradient(0deg, var(--gradient-start), #b06ab3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
         }
 
         p {
+            font-weight: 300;
+            font-size: 14px;
             color: var(--text-secondary);
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        /* Custom Drag & Drop Area */
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 40px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            background: rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: var(--gradient-start);
+            background: rgba(0, 242, 254, 0.05);
+        }
+
+        .upload-area.active {
+            border-color: var(--gradient-end);
+            background: rgba(79, 172, 254, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-area:hover .upload-icon {
+            transform: translateY(-5px) scale(1.1);
+        }
+
+        .upload-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .upload-subtext {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        #imageInput {
+            display: none;
         }
 
         #preview {
             max-width: 100%;
-            max-height: 300px;
-            margin-top: 20px;
-            border-radius: 8px;
+            max-height: 250px;
+            border-radius: 12px;
             display: none;
-            object-fit: contain;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            object-fit: cover;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
         }
 
         .btn {
-            background-color: var(--primary-accent);
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
             color: white;
-            padding: 12px 24px;
+            padding: 14px 32px;
             border: none;
-            border-radius: 6px;
+            border-radius: 30px;
             cursor: pointer;
             font-size: 16px;
-            font-weight: bold;
-            margin-top: 20px;
-            transition: background-color 0.3s, transform 0.1s;
+            font-weight: 600;
+            margin-top: 25px;
+            box-shadow: 0 10px 20px var(--accent-glow);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            width: 100%;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
         }
         
         .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn:hover {
-            background-color: var(--primary-hover);
+            transform: scale(0.96);
+            box-shadow: 0 5px 10px var(--accent-glow);
         }
 
         .btn:disabled {
-            background-color: #555555;
-            color: #888888;
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.3);
+            box-shadow: none;
             cursor: not-allowed;
             transform: none;
         }
 
-        input[type="file"] {
-            margin-top: 20px;
-            font-size: 14px;
-            color: var(--text-primary);
-        }
-
-        input[type="file"]::file-selector-button {
-            padding: 8px 16px;
-            border-radius: 4px;
-            border: none;
-            background-color: #333333;
-            color: #ffffff;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            margin-right: 15px;
-        }
-
-        input[type="file"]::file-selector-button:hover {
-            background-color: #444444;
-        }
-
+        /* Result Section */
         #result {
-            margin-top: 25px;
+            margin-top: 30px;
             text-align: left;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        #result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .dominant-text {
+            font-size: 16px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .highlight {
+            font-size: 22px;
+            font-weight: 800;
+            background: -webkit-linear-gradient(0deg, #f6d365, #fda085);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: block;
+            margin-top: 8px;
+        }
+
+        .highlight-age {
+            font-size: 18px;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .emotion-bar-container {
+            margin-bottom: 16px;
+        }
+
+        .emotion-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #cfd8dc;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            letter-spacing: 0.5px;
+        }
+
+        .emotion-bar {
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.02);
+            position: relative;
+        }
+
+        .emotion-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            width: 0%;
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 10px var(--accent-glow);
         }
 
         .loading {
             display: none;
-            margin-top: 20px;
-            color: var(--text-secondary);
-            font-weight: bold;
+            margin-top: 25px;
+        }
+
+        /* Modern Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top-color: var(--gradient-start);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        .loading p {
+            margin-top: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
             animation: pulse 1.5s infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
 
         @keyframes pulse {
@@ -126,88 +276,112 @@
             100% { opacity: 0.6; }
         }
 
-        .emotion-bar-container {
-            margin-bottom: 12px;
+        /* Utility for hiding elements inside upload-area when image is shown */
+        .hide-content .upload-inner {
+            display: none;
         }
-
-        .emotion-name {
-            font-size: 14px;
-            color: var(--text-primary);
-            margin-bottom: 4px;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .emotion-bar {
-            background-color: var(--bar-bg);
-            border-radius: 6px;
-            height: 18px;
-            width: 100%;
-            overflow: hidden;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
-        }
-
-        .emotion-fill {
-            height: 100%;
-            background-color: var(--primary-accent);
-            width: 0%;
-            transition: width 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
-        }
-
-        .dominant-text {
-            font-size: 18px;
-            color: #69f0ae; /* Lighter vivid green for dark mode */
-            font-weight: bold;
-            text-align: center;
-            margin-bottom: 20px;
-            text-shadow: 0 0 10px rgba(105, 240, 174, 0.2);
-            line-height: 1.5;
+        .hide-content {
+            padding: 0;
+            border: none;
+            background: transparent;
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <h1>😊 얼굴 표정 분석기</h1>
-        <p>얼굴이 나온 사진을 업로드하여 나이, 성별, 표정을 분석해보세요.</p>
+        <h1>나의 AI 분석기</h1>
+        <p>인공지능이 당신의 나이, 성별, 그리고 숨겨진 표정을 읽어냅니다.</p>
         
         <input type="file" id="imageInput" accept="image/*">
-        <br>
-        <img id="preview" alt="업로드된 이미지 미리보기">
-        <br>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-inner" id="uploadInner">
+                <span class="upload-icon">📸</span>
+                <div class="upload-text">클릭하거나 이미지를 드래그하세요</div>
+                <div class="upload-subtext">지원 포맷: JPG, PNG, WEBP</div>
+            </div>
+            <img id="preview" alt="업로드된 이미지 미리보기">
+        </div>
+        
         <button id="analyzeBtn" class="btn" disabled>분석 시작</button>
 
-        <div id="loading" class="loading">분석 중입니다... 잠시만 기다려주세요.</div>
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>AI가 이미지를 분해하고 분석중입니다...</p>
+        </div>
+        
         <div id="result"></div>
     </div>
 
     <script>
         const imageInput = document.getElementById('imageInput');
+        const uploadArea = document.getElementById('uploadArea');
         const preview = document.getElementById('preview');
+        const uploadInner = document.getElementById('uploadInner');
         const analyzeBtn = document.getElementById('analyzeBtn');
         const resultDiv = document.getElementById('result');
         const loadingDiv = document.getElementById('loading');
 
         let selectedFile = null;
 
-        imageInput.addEventListener('change', function(event) {
-            const file = event.target.files[0];
-            if (file) {
-                selectedFile = file;
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.src = e.target.result;
-                    preview.style.display = 'block';
-                    analyzeBtn.disabled = false;
-                    resultDiv.innerHTML = '';
-                }
-                reader.readAsDataURL(file);
-            } else {
-                selectedFile = null;
-                preview.style.display = 'none';
-                analyzeBtn.disabled = true;
-            }
+        // Trigger file input when clicking upload area
+        uploadArea.addEventListener('click', () => {
+            imageInput.click();
         });
+
+        // Drag and drop events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.add('active');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.remove('active');
+            }, false);
+        });
+
+        uploadArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        imageInput.addEventListener('change', function(event) {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    selectedFile = file;
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                        uploadArea.classList.add('hide-content');
+                        analyzeBtn.disabled = false;
+                        resultDiv.classList.remove('show');
+                        setTimeout(() => resultDiv.innerHTML = '', 300);
+                    }
+                    reader.readAsDataURL(file);
+                }
+            }
+        }
 
         analyzeBtn.addEventListener('click', async function() {
             if (!selectedFile) return;
@@ -217,6 +391,7 @@
 
             analyzeBtn.disabled = true;
             loadingDiv.style.display = 'block';
+            resultDiv.classList.remove('show');
             resultDiv.innerHTML = '';
 
             try {
@@ -229,14 +404,14 @@
 
                 if (data.success) {
                     const emotionsMap = {
-                        'angry': '화남 (Angry) 😡',
-                        'disgust': '역겨움 (Disgust) 🤢',
-                        'fear': '두려움 (Fear) 😨',
-                        'happy': '행복함 (Happy) 😄',
-                        'sad': '슬픔 (Sad) 😢',
-                        'surprise': '놀람 (Surprise) 😲',
-                        'neutral': '무표정 (Neutral) 😐',
-                        'contempt': '경멸 (Contempt) 😒'
+                        'angry': '화남 😡',
+                        'disgust': '역겨움 🤢',
+                        'fear': '두려움 😨',
+                        'happy': '행복함 😄',
+                        'sad': '슬픔 😢',
+                        'surprise': '놀람 😲',
+                        'neutral': '무표정 😐',
+                        'contempt': '경멸 😒'
                     };
 
                     let dominant = emotionsMap[data.dominant_emotion] || data.dominant_emotion;
@@ -245,14 +420,12 @@
                     
                     let html = `
                         <div class="dominant-text">
-                            분석 결과: ${ageVal}세 ${genderKr}<br>
-                            주 표정: ${dominant}
+                            <div>예측된 프로필: <span class="highlight-age">${ageVal}세 ${genderKr}</span></div>
+                            <span class="highlight">${dominant}</span>
                         </div>
                     `;
                     
                     const sortedEmotions = Object.entries(data.emotions).sort((a, b) => b[1] - a[1]);
-                    
-                    // Animate the bars by updating their width a moment after rendering
                     let barElements = [];
                     
                     for (const [emo, score] of sortedEmotions) {
@@ -273,19 +446,25 @@
                     }
                     resultDiv.innerHTML = html;
                     
-                    // Trigger reflow and apply the target widths for the animation
+                    // Show result with animation
                     setTimeout(() => {
-                        barElements.forEach(id => {
-                            const el = document.getElementById(id);
-                            if (el) el.style.width = el.getAttribute('data-target');
-                        });
+                        resultDiv.classList.add('show');
+                        // Animate bars
+                        setTimeout(() => {
+                            barElements.forEach(id => {
+                                const el = document.getElementById(id);
+                                if (el) el.style.width = el.getAttribute('data-target');
+                            });
+                        }, 100);
                     }, 50);
 
                 } else {
-                    resultDiv.innerHTML = `<p style="color: var(--error-color); text-align: center;">오류 발생: ${data.error}</p>`;
+                    resultDiv.innerHTML = `<div class="dominant-text" style="color: var(--error-color); border-color: rgba(255,82,82,0.3);">오류 발생: ${data.error}</div>`;
+                    resultDiv.classList.add('show');
                 }
             } catch (error) {
-                resultDiv.innerHTML = `<p style="color: var(--error-color); text-align: center;">서버와 통신 중 오류가 발생했습니다.</p>`;
+                resultDiv.innerHTML = `<div class="dominant-text" style="color: var(--error-color); border-color: rgba(255,82,82,0.3);">서버 통신 오류가 발생했습니다.</div>`;
+                resultDiv.classList.add('show');
             } finally {
                 analyzeBtn.disabled = false;
                 loadingDiv.style.display = 'none';
