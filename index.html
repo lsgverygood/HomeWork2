@@ -5,27 +5,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>얼굴 표정 분석기</title>
     <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #aaaaaa;
+            --primary-accent: #4CAF50;
+            --primary-hover: #45a049;
+            --error-color: #ff5252;
+            --bar-bg: #333333;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f7f9fc;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
             display: flex;
             flex-direction: column;
             align-items: center;
             padding: 50px;
             margin: 0;
+            transition: background-color 0.3s, color 0.3s;
         }
+        
         h1 {
-            color: #333;
+            color: #ffffff;
+            margin-bottom: 5px;
         }
+
         .container {
-            background-color: white;
+            background-color: var(--surface-color);
             padding: 30px;
             border-radius: 12px;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
             text-align: center;
             width: 100%;
             max-width: 500px;
+            border: 1px solid #2e2e2e;
         }
+
+        p {
+            color: var(--text-secondary);
+        }
+
         #preview {
             max-width: 100%;
             max-height: 300px;
@@ -33,9 +55,11 @@
             border-radius: 8px;
             display: none;
             object-fit: contain;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
+
         .btn {
-            background-color: #4CAF50;
+            background-color: var(--primary-accent);
             color: white;
             padding: 12px 24px;
             border: none;
@@ -44,58 +68,100 @@
             font-size: 16px;
             font-weight: bold;
             margin-top: 20px;
-            transition: background-color 0.3s;
+            transition: background-color 0.3s, transform 0.1s;
         }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+
         .btn:hover {
-            background-color: #45a049;
+            background-color: var(--primary-hover);
         }
+
         .btn:disabled {
-            background-color: #cccccc;
+            background-color: #555555;
+            color: #888888;
             cursor: not-allowed;
+            transform: none;
         }
+
         input[type="file"] {
             margin-top: 20px;
             font-size: 14px;
+            color: var(--text-primary);
         }
+
+        input[type="file"]::file-selector-button {
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: none;
+            background-color: #333333;
+            color: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-right: 15px;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background-color: #444444;
+        }
+
         #result {
             margin-top: 25px;
             text-align: left;
         }
+
         .loading {
             display: none;
             margin-top: 20px;
-            color: #666;
+            color: var(--text-secondary);
             font-weight: bold;
+            animation: pulse 1.5s infinite;
         }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
         .emotion-bar-container {
             margin-bottom: 12px;
         }
+
         .emotion-name {
             font-size: 14px;
-            color: #444;
+            color: var(--text-primary);
             margin-bottom: 4px;
             display: flex;
             justify-content: space-between;
         }
+
         .emotion-bar {
-            background-color: #e0e0e0;
+            background-color: var(--bar-bg);
             border-radius: 6px;
             height: 18px;
             width: 100%;
             overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
         }
+
         .emotion-fill {
             height: 100%;
-            background-color: #4CAF50;
+            background-color: var(--primary-accent);
             width: 0%;
-            transition: width 0.5s ease-in-out;
+            transition: width 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
+
         .dominant-text {
-            font-size: 20px;
-            color: #2e7d32;
+            font-size: 18px;
+            color: #69f0ae; /* Lighter vivid green for dark mode */
             font-weight: bold;
             text-align: center;
             margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(105, 240, 174, 0.2);
+            line-height: 1.5;
         }
     </style>
 </head>
@@ -103,13 +169,13 @@
 
     <div class="container">
         <h1>😊 얼굴 표정 분석기</h1>
-        <p>얼굴이 나온 사진을 업로드하여 현재 표정을 분석해보세요.</p>
+        <p>얼굴이 나온 사진을 업로드하여 나이, 성별, 표정을 분석해보세요.</p>
         
         <input type="file" id="imageInput" accept="image/*">
         <br>
         <img id="preview" alt="업로드된 이미지 미리보기">
         <br>
-        <button id="analyzeBtn" class="btn" disabled>표정 분석하기</button>
+        <button id="analyzeBtn" class="btn" disabled>분석 시작</button>
 
         <div id="loading" class="loading">분석 중입니다... 잠시만 기다려주세요.</div>
         <div id="result"></div>
@@ -124,7 +190,6 @@
 
         let selectedFile = null;
 
-        // 이미지 파일이 선택되었을 때 미리보기 표시
         imageInput.addEventListener('change', function(event) {
             const file = event.target.files[0];
             if (file) {
@@ -144,7 +209,6 @@
             }
         });
 
-        // 분석 버튼 클릭 시 서버로 전송
         analyzeBtn.addEventListener('click', async function() {
             if (!selectedFile) return;
 
@@ -176,10 +240,20 @@
                     };
 
                     let dominant = emotionsMap[data.dominant_emotion] || data.dominant_emotion;
-                    let html = `<div class="dominant-text">가장 주된 표정:<br>${dominant}</div>`;
+                    let genderKr = data.gender === 'Male' ? '남성' : '여성';
+                    let ageVal = data.age;
                     
-                    // 점수 기준 내림차순 정렬
+                    let html = `
+                        <div class="dominant-text">
+                            분석 결과: ${ageVal}세 ${genderKr}<br>
+                            주 표정: ${dominant}
+                        </div>
+                    `;
+                    
                     const sortedEmotions = Object.entries(data.emotions).sort((a, b) => b[1] - a[1]);
+                    
+                    // Animate the bars by updating their width a moment after rendering
+                    let barElements = [];
                     
                     for (const [emo, score] of sortedEmotions) {
                         const percent = score.toFixed(1);
@@ -191,17 +265,27 @@
                                     <span>${percent}%</span>
                                 </div>
                                 <div class="emotion-bar">
-                                    <div class="emotion-fill" style="width: ${percent}%;"></div>
+                                    <div class="emotion-fill" id="fill-${emo}" style="width: 0%;" data-target="${percent}%"></div>
                                 </div>
                             </div>
                         `;
+                        barElements.push(`fill-${emo}`);
                     }
                     resultDiv.innerHTML = html;
+                    
+                    // Trigger reflow and apply the target widths for the animation
+                    setTimeout(() => {
+                        barElements.forEach(id => {
+                            const el = document.getElementById(id);
+                            if (el) el.style.width = el.getAttribute('data-target');
+                        });
+                    }, 50);
+
                 } else {
-                    resultDiv.innerHTML = `<p style="color: red; text-align: center;">오류 발생: ${data.error}</p>`;
+                    resultDiv.innerHTML = `<p style="color: var(--error-color); text-align: center;">오류 발생: ${data.error}</p>`;
                 }
             } catch (error) {
-                resultDiv.innerHTML = `<p style="color: red; text-align: center;">서버와 통신 중 오류가 발생했습니다.</p>`;
+                resultDiv.innerHTML = `<p style="color: var(--error-color); text-align: center;">서버와 통신 중 오류가 발생했습니다.</p>`;
             } finally {
                 analyzeBtn.disabled = false;
                 loadingDiv.style.display = 'none';
